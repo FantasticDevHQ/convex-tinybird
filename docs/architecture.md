@@ -111,7 +111,17 @@ paused destination: actions defer and events stay pending; 401/403 or an invalid
 ```
 
 States live on the `events` row (`pending | delivering | delivered | failed`); destination-wide
-state (`paused`, last error, last operator action) lives on the single `settings` row.
+control state (`paused`, last operator action) lives on the single `settings` row. Delivery
+health (`lastDeliveredAt`, `lastError`) lives in `deliveryHealth`, one row for the mount and one
+per datasource.
+
+`enqueue` reads `settings` and the datasource's `datasourceSettings` row on every call to see
+pause state, so nothing on the delivery path writes them. Convex aborts a transaction whose read
+set is written by one that commits first; while delivery outcomes patched health fields onto the
+settings rows (0.2.8 and earlier), each delivery that landed during a host's batch admission
+invalidated it. `admission-isolation.test.ts` pins the separation by recording the documents
+each side touches. Pause changes still write `settings`, so an operator or credential pause is
+observed by admission exactly as before.
 
 ## Transaction boundaries
 
@@ -215,8 +225,8 @@ row with CJK text. The measurement uses JSON as a conservative proxy for Convex 
 this fixture, and pins the row size with a four-byte allowance for creation-time formatting.
 
 Three state counts each read one row past `COUNT_CAP`. Scoped health also reads global settings,
-datasource settings, and the oldest waiting event. The worst-case calculation is
-`(3 * (cap + 1) + 3) * 2587` bytes against an 8 MiB budget. Targeting roughly 30% of the budget
+datasource settings, the datasource's delivery-health row and the oldest waiting event. The
+worst-case calculation is `(3 * (cap + 1) + 4) * 2587` bytes against an 8 MiB budget. Targeting roughly 30% of the budget
 and rounding down gives **320 rows per state**, or **2.38 MiB, 29.8%**. The test pins this
 published percentage separately from the unchanged **35% safety ceiling**.
 
@@ -226,7 +236,8 @@ so health needs this headroom when the backlog grows. Indexed capped counts also
 a shared counter on every ingest transition.
 
 `heartbeat` predates that fix and stays. It returns the same fields minus the counts and reads
-exactly two documents — the settings row and the oldest waiting event — so `paused` and
+exactly three documents — the settings row, the mount's delivery-health row and the oldest
+waiting event — so `paused` and
 `oldestPendingAgeMs`, the two signals worth alerting on, cost one row each whatever else is
 true. It was added so those signals stayed reachable on precisely the day the counts failed;
 now that they cannot fail that way, it remains the cheapest thing to poll on a schedule, and it
@@ -398,7 +409,8 @@ the window.
 datasource-prefixed indexes, including the combined category index, before limiting a batch.
 Omitting the argument retains mount-wide controls.
 
-`datasourceSettings` indexes each stream's pause, delivery and operator state. `settings` keeps
+`datasourceSettings` indexes each stream's pause and operator state; `deliveryHealth` holds its
+delivery metadata. `settings` keeps
 mount-wide state. Scheduling and delivery check both. Global pauses override scoped resumes;
 credential failures remain global.
 
@@ -407,8 +419,14 @@ records that generation; scoped resume clears only its own flag. This avoids an 
 settings update or paused rows blocking a resume batch. Use scoped resume to preserve other pauses.
 
 Scoped health reports counts, lag, delivery metadata and effective pause state. Metadata costs
-three reads; heartbeat costs two. No settings migration is needed. Scoped delivery metadata
-starts with new activity; backlog is available immediately. Credentials and retention remain per mount.
+four reads; heartbeat costs three. No settings migration is needed. Scoped delivery metadata
+starts with new activity; backlog is available immediately.
+
+Upgrading from 0.2.8 or earlier needs no migration either. Those versions kept
+`lastDeliveredAt` / `lastError` on the settings rows. `health` and `heartbeat` report those
+legacy fields until a scope's first delivery outcome after the upgrade, which creates that
+scope's `deliveryHealth` row seeded from them; from then on the row is authoritative and the
+legacy fields are never written again. Credentials and retention remain per mount.
 
 ## Instance isolation
 

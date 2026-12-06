@@ -377,7 +377,10 @@ use a scoped resume to preserve another datasource's pause. Credential failures 
 Multiple datasources can share a mount. Use separate mounts for separate credentials, workpools,
 or retention policies. Existing mounts need no pause-settings migration. Scoped delivery
 metadata starts accumulating after upgrade; existing event counts and backlog ages are available
-immediately.
+immediately. Upgrading from 0.2.8 or earlier needs no migration: delivery health moved off the
+settings documents that `enqueue` reads (so deliveries no longer cause write conflicts with
+admission), and `health` keeps reporting the previous `lastDeliveredAt` / `lastError` until new
+delivery activity replaces them.
 
 ## Maintenance and recovery
 

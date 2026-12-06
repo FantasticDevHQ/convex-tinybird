@@ -108,7 +108,13 @@ const settingsFields = {
   pauseGeneration: v.optional(v.number()),
   pausedReason: v.optional(vPausedReason),
   pausedAt: v.optional(v.number()),
+  /**
+   * Legacy (0.2.8 and earlier): delivery health now lives in `deliveryHealth`. Kept so existing
+   * documents still validate, read only as the fallback before a scope's first delivery
+   * outcome after upgrade, and never written.
+   */
   lastDeliveredAt: v.optional(v.number()),
+  /** Legacy; see `lastDeliveredAt`. */
   lastError: v.optional(vDeliveryError),
   lastOperatorAction: v.optional(vOperatorAction),
   /**
@@ -126,4 +132,19 @@ export const datasourceSettings = defineTable({ ...settingsFields, datasource: v
   ["datasource"],
 );
 
-export default defineSchema({ events, payloads, settings, datasourceSettings });
+/**
+ * Last delivery and newest failure, one row for the mount (`datasource: null`) and one per
+ * datasource, created lazily by the first delivery outcome in that scope.
+ *
+ * Separate from `settings` / `datasourceSettings` so the documents `enqueue` reads for pause
+ * state are never written by delivery outcomes: under Convex OCC that overlap aborted host
+ * admissions whenever a delivery committed first. Only delivery outcomes write this table and
+ * only `health` / `heartbeat` read it.
+ */
+export const deliveryHealth = defineTable({
+  datasource: v.union(v.string(), v.null()),
+  lastDeliveredAt: v.optional(v.number()),
+  lastError: v.optional(vDeliveryError),
+}).index("by_datasource", ["datasource"]);
+
+export default defineSchema({ events, payloads, settings, datasourceSettings, deliveryHealth });

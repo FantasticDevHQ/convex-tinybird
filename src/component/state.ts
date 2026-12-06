@@ -15,7 +15,13 @@ import {
 } from "./contract.js";
 import { EVENT_ROW_BYTES, PAYLOAD_ROW_OVERHEAD_BYTES } from "./budget.js";
 import { pool } from "./pool.js";
-import { readSettings, readPause, effectivePause } from "./scope.js";
+import {
+  deliverySignals,
+  effectivePause,
+  readDeliveryHealth,
+  readPause,
+  readSettings,
+} from "./scope.js";
 export { patchSettings } from "./scope.js";
 import { sanitizeMessage } from "./sanitize.js";
 
@@ -78,16 +84,19 @@ export async function boundedCount(
  * The always-affordable signals: is it configured, is it paused and why, how long the oldest
  * waiting event has waited, when something last got through, and the newest failure.
  *
- * The mount heartbeat reads two documents; scoped health adds one datasource-settings read.
- * These reads stay constant regardless of backlog. `health` adds bounded counts.
+ * The mount heartbeat reads three documents (settings, its delivery-health row, the oldest
+ * waiting event); scoped health adds the datasource's settings row and reads that
+ * datasource's delivery-health row instead of the mount's. These reads stay constant
+ * regardless of backlog. `health` adds bounded counts.
  */
 export async function readHeartbeat(
   ctx: QueryCtx,
   datasource?: string,
 ): Promise<Infer<typeof vHeartbeat>> {
-  const [global, scoped, oldestPending] = await Promise.all([
+  const [global, scoped, health, oldestPending] = await Promise.all([
     readSettings(ctx),
     datasource === undefined ? null : readSettings(ctx, datasource),
+    readDeliveryHealth(ctx, datasource ?? null),
     (datasource === undefined
       ? ctx.db.query("events").withIndex("by_state_createdAt", (q) => q.eq("state", "pending"))
       : ctx.db
@@ -104,8 +113,7 @@ export async function readHeartbeat(
     // The index is ordered by creation, so the first waiting row is the oldest. A backlog
     // that is growing shows up in the counts; a backlog that is STUCK shows up here.
     oldestPendingAgeMs: oldestPending === null ? null : Date.now() - oldestPending.createdAt,
-    lastDeliveredAt: settings?.lastDeliveredAt,
-    lastError: settings?.lastError,
+    ...deliverySignals(health, settings),
     lastOperatorAction: settings?.lastOperatorAction,
     lastCleanupAt: settings?.lastCleanupAt,
   };

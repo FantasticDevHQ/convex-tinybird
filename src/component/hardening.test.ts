@@ -8,6 +8,7 @@ import {
   installComponentTestHooks,
   jsonResponse,
   row,
+  deliveryHealthOf,
   settingsOf,
   setup,
   statusOf,
@@ -51,7 +52,12 @@ describe("an invalid host", () => {
     await enqueueOne(t);
     await drain(t);
 
-    const stored = JSON.stringify([await statusOf(t), await settingsOf(t)]);
+    const stored = JSON.stringify([
+      await statusOf(t),
+      await settingsOf(t),
+      await deliveryHealthOf(t),
+      await deliveryHealthOf(t, "events"),
+    ]);
     expect(stored).not.toContain("p.secret-token");
   });
 });

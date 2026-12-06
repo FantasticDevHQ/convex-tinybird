@@ -296,8 +296,8 @@ describe("heartbeat", () => {
       await readHeartbeat(ctx, datasource);
       expect(reads.sort()).toEqual(
         datasource === undefined
-          ? ["events", "settings"]
-          : ["datasourceSettings", "events", "settings"],
+          ? ["deliveryHealth", "events", "settings"]
+          : ["datasourceSettings", "deliveryHealth", "events", "settings"],
       );
     },
   );

@@ -5,7 +5,7 @@ import { internalMutation, internalQuery } from "./_generated/server.js";
 import { vDeliveryError, vEventState, vPausedReason } from "./contract.js";
 import { readAppendToken } from "./credentials.js";
 import { patchSettings, pushHistory } from "./state.js";
-import { patchDeliverySettings, readPause } from "./scope.js";
+import { recordDeliveryHealth, readPause } from "./scope.js";
 import { sanitizeMessage } from "./sanitize.js";
 
 /**
@@ -87,8 +87,8 @@ export const markDelivering = internalMutation({
  *
  * Recording and releasing are one mutation on purpose: an attempt that released without
  * recording would retry with no trace of why, and one that recorded without releasing would
- * strand the event. `health` reads the mirrored copy on `settings`, so an operator sees the
- * newest failure without reading event rows.
+ * strand the event. `health` reads the mirrored copy on `deliveryHealth`, so an operator sees
+ * the newest failure without reading event rows.
  */
 export const markAttemptFailed = internalMutation({
   args: { eventId: v.id("events"), error: vDeliveryError },
@@ -103,7 +103,7 @@ export const markAttemptFailed = internalMutation({
       previousErrors: pushHistory(event.previousErrors, event.lastError),
       updatedAt: Date.now(),
     });
-    await patchDeliverySettings(ctx, event.datasource, { lastError: error });
+    await recordDeliveryHealth(ctx, event.datasource, { lastError: error });
     return null;
   },
 });
@@ -139,7 +139,7 @@ export const markDelivered = internalMutation({
     if (event === null || event.state !== "delivering") return null;
     const now = Date.now();
     await ctx.db.patch(eventId, { state: "delivered", deliveredAt: now, updatedAt: now });
-    await patchDeliverySettings(ctx, event.datasource, { lastDeliveredAt: now });
+    await recordDeliveryHealth(ctx, event.datasource, { lastDeliveredAt: now });
     return null;
   },
 });
@@ -163,7 +163,7 @@ export const markFailed = internalMutation({
       previousErrors: pushHistory(event.previousErrors, event.lastError),
       updatedAt: Date.now(),
     });
-    await patchDeliverySettings(ctx, event.datasource, { lastError: error });
+    await recordDeliveryHealth(ctx, event.datasource, { lastError: error });
     return null;
   },
 });
@@ -217,7 +217,7 @@ export const onDeliveryComplete = internalMutation({
         previousErrors: pushHistory(event.previousErrors, event.lastError),
         updatedAt: Date.now(),
       });
-      await patchDeliverySettings(ctx, event.datasource, { lastError: error });
+      await recordDeliveryHealth(ctx, event.datasource, { lastError: error });
       return null;
     }
     if (result.kind === "canceled") {
@@ -250,13 +250,11 @@ export const markPaused = internalMutation({
         updatedAt: Date.now(),
       });
     }
-    if (event !== null) await patchDeliverySettings(ctx, event.datasource, { lastError: error });
-    await patchSettings(ctx, {
-      paused: true,
-      pausedReason: reason,
-      pausedAt: Date.now(),
-      lastError: error,
-    });
+    await recordDeliveryHealth(ctx, event?.datasource, { lastError: error });
+    // Pause state stays on `settings`, where `enqueue` must see it. The error is delivery
+    // health and was recorded above; writing it here too would put it back on a document
+    // admission reads.
+    await patchSettings(ctx, { paused: true, pausedReason: reason, pausedAt: Date.now() });
     return null;
   },
 });
