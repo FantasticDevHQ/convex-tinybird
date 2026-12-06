@@ -5,6 +5,7 @@ import {
   markAttemptFailed,
   markDelivered,
   markFailed,
+  markPaused,
   onDeliveryComplete,
 } from "./lifecycle";
 import { installComponentTestHooks, row, seedEvent, setup } from "../testing/fixtures";
@@ -202,6 +203,41 @@ describe("admission is isolated from delivery bookkeeping", () => {
       expect(rangeConflict).toEqual([]);
     },
   );
+});
+
+describe("a credential pause", () => {
+  it("writes only pause state to the settings document admission reads", async () => {
+    // markPaused must still write `settings`: a pause has to reach admission (REQ-002). What
+    // it must not do is put delivery health back on that document as well.
+    const t = setup();
+    const eventId = await t.run(async (ctx) => {
+      await ctx.db.insert("settings", { paused: false });
+      return seedEvent(ctx, {
+        datasource: DATASOURCE,
+        eventId: "evt_unauthorized",
+        state: "delivering",
+        attempts: 1,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      });
+    });
+    const unauthorized = { ...error, category: "unauthorized" as const, httpStatus: 401 };
+    await t.run(async (ctx) => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await (markPaused as any)._handler(ctx, {
+        eventId,
+        reason: "unauthorized",
+        error: unauthorized,
+      });
+    });
+    const settings = await t.run((ctx) => ctx.db.query("settings").first());
+    expect(settings).toMatchObject({ paused: true, pausedReason: "unauthorized" });
+    expect(settings?.lastError).toBeUndefined();
+    expect((await t.query(api.lib.health, {})).lastError).toEqual(unauthorized);
+    expect((await t.query(api.lib.health, { datasource: DATASOURCE })).lastError).toEqual(
+      unauthorized,
+    );
+  });
 });
 
 describe("delivery health across the 0.2.8 upgrade", () => {
