@@ -9,6 +9,7 @@ import {
   installComponentTestHooks,
   jsonResponse,
   row,
+  deliveryHealthOf,
   settingsOf,
   setup,
   statusOf,
@@ -388,7 +389,7 @@ describe("a failed attempt is recorded", () => {
       const status_ = await statusOf(t);
       expect(status_).toMatchObject({ attempts: 1 });
       expect(status_?.lastError?.message).toContain(String(status));
-      expect((await settingsOf(t))?.lastError).toBeDefined();
+      expect((await deliveryHealthOf(t))?.lastError).toBeDefined();
       // The attempt's own category has to reach the history: once the budget is spent
       // `lastError` reads `exhausted`, so this is the only place it survives. Asserting
       // the table value itself, as this once did, tests nothing.
@@ -463,8 +464,8 @@ describe("an exhausted budget", () => {
       attempts: 3,
       lastError: { category: "exhausted" },
     });
-    const settings = await settingsOf(t);
-    expect(settings?.lastError?.category).toBe("exhausted");
+    const health = await deliveryHealthOf(t);
+    expect(health?.lastError?.category).toBe("exhausted");
     // Nothing further is queued once the budget is spent.
     const scheduled = await t.run((ctx) => ctx.db.system.query("_scheduled_functions").take(20));
     expect(scheduled.filter((s) => s.state.kind === "pending")).toEqual([]);
@@ -519,7 +520,10 @@ describe("stored errors never leak", () => {
     await enqueueWithRetry(t, 2);
     await drain(t);
 
-    const serialized = JSON.stringify([await statusOf(t), await settingsOf(t)]);
+    // The mirrored copies live in `deliveryHealth`; checking only `settings` would pass vacuously.
+    const health = [await deliveryHealthOf(t), await deliveryHealthOf(t, "events")];
+    expect(health.every((row) => row?.lastError !== undefined)).toBe(true);
+    const serialized = JSON.stringify([await statusOf(t), await settingsOf(t), ...health]);
     expect(serialized).not.toContain("p.append-token");
     expect(serialized).not.toContain(bodyMarker);
     expect(serialized).not.toContain("wait=true");

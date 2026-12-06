@@ -82,9 +82,10 @@ export const MAX_ERROR_HISTORY = 5;
  * The caps count UTF-8 bytes, so multibyte strings cost no more than ASCII at the bound.
  * The payload lives separately and does not contribute to health reads.
  *
- * Three state counts each read cap + 1 rows. Scoped health reads three more documents:
- * global settings, datasource settings and the oldest waiting event. Thus the conservative cost is
- * `(3 * (cap + 1) + 3) * 2587` bytes against an 8 MiB read budget.
+ * Three state counts each read cap + 1 rows. Scoped health reads four more documents:
+ * global settings, datasource settings, the datasource's delivery-health row and the oldest
+ * waiting event. Thus the conservative cost is `(3 * (cap + 1) + 4) * 2587` bytes against an
+ * 8 MiB read budget.
  * Target roughly 30% of that budget and round down to 320 rows per state:
  *
  * | cap | worst call | share of budget |
@@ -98,7 +99,7 @@ export const MAX_ERROR_HISTORY = 5;
  * this fixture; all optional fields are included even when their combination is unreachable.
  *
  * Capped indexed counts avoid writing a shared counter on every ingest transition.
- * `heartbeat` reads just two documents regardless of backlog and remains the polling API.
+ * `heartbeat` reads just three documents regardless of backlog and remains the polling API.
  */
 export const COUNT_CAP = 320;
 

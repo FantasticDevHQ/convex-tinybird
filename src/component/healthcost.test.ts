@@ -78,8 +78,11 @@ const CREATION_TIME_STEP_BYTES = 4;
 /** `health` counts three states, each reading one row past the cap. */
 const STATES_COUNTED = 3;
 
-/** Scoped health reads global settings, datasource settings, and the oldest pending row. */
-const HEARTBEAT_DOCUMENTS = 3;
+/**
+ * Scoped health reads global settings, datasource settings, the datasource's delivery-health
+ * row and the oldest pending row.
+ */
+const HEARTBEAT_DOCUMENTS = 4;
 
 /**
  * Builds the largest `events` row the contract permits, and measures it.

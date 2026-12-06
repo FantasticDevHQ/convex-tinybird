@@ -1,4 +1,4 @@
-import type { FailureCategory } from "./contract.js";
+import type { DeliveryError, FailureCategory } from "./contract.js";
 import type { Doc } from "./_generated/dataModel.js";
 import type { MutationCtx, QueryCtx } from "./_generated/server.js";
 
@@ -29,14 +29,69 @@ export async function patchSettings(
   else await ctx.db.insert("datasourceSettings", { datasource, paused: false, ...patch });
 }
 
-/** Delivery signals update both the mount summary and this datasource's summary. */
-export async function patchDeliverySettings(
+/**
+ * The delivery-health row for a scope: `null` is the mount, a string is one datasource.
+ *
+ * Delivery health lives in its own table rather than on `settings` / `datasourceSettings`
+ * because `enqueue` reads those two documents on every call (`scheduleDelivery` ->
+ * `readPause`). Convex aborts a transaction when a document it read is written by one that
+ * commits first, so while delivery outcomes patched `lastDeliveredAt` / `lastError` onto the
+ * settings rows, every delivery that landed during a host's batch admission invalidated it,
+ * and sustained delivery exhausted the host mutation's retries (OSS-66). Nothing on the
+ * admission path reads this table; only delivery outcomes write it and only `health` /
+ * `heartbeat` read it.
+ */
+export async function readDeliveryHealth(ctx: QueryCtx, datasource: string | null) {
+  return ctx.db
+    .query("deliveryHealth")
+    .withIndex("by_datasource", (q) => q.eq("datasource", datasource))
+    .unique();
+}
+
+type DeliveryHealthPatch = { lastDeliveredAt?: number; lastError?: DeliveryError };
+
+/**
+ * Delivery signals update both the mount summary and this datasource's summary (only the
+ * mount's when the event that produced the signal is gone).
+ *
+ * Writes only `deliveryHealth`. The first outcome for a scope after an upgrade from 0.2.8 or
+ * earlier creates its row seeded from the legacy fields on the settings document, so `health`
+ * keeps reporting the previous delivery or error instead of forgetting it; that one-off read
+ * of settings is harmless because the delivery path never writes settings.
+ */
+export async function recordDeliveryHealth(
   ctx: MutationCtx,
-  datasource: string,
-  patch: Pick<SettingsPatch, "lastError" | "lastDeliveredAt">,
+  datasource: string | undefined,
+  patch: DeliveryHealthPatch,
 ): Promise<void> {
-  await patchSettings(ctx, patch);
-  await patchSettings(ctx, patch, datasource);
+  for (const scope of datasource === undefined ? [null] : [null, datasource]) {
+    const row = await readDeliveryHealth(ctx, scope);
+    if (row !== null) {
+      await ctx.db.patch(row._id, patch);
+      continue;
+    }
+    const legacy = await readSettings(ctx, scope ?? undefined);
+    await ctx.db.insert("deliveryHealth", {
+      datasource: scope,
+      ...(legacy?.lastDeliveredAt === undefined ? {} : { lastDeliveredAt: legacy.lastDeliveredAt }),
+      ...(legacy?.lastError === undefined ? {} : { lastError: legacy.lastError }),
+      ...patch,
+    });
+  }
+}
+
+/**
+ * What `health` reports for a scope's last delivery and newest failure.
+ *
+ * The health row is authoritative once it exists. Before the first delivery outcome after an
+ * upgrade it does not, and the legacy fields still on the settings document are the answer.
+ */
+export function deliverySignals(
+  health: Doc<"deliveryHealth"> | null,
+  settings: Settings,
+): DeliveryHealthPatch {
+  const source = health ?? settings;
+  return { lastDeliveredAt: source?.lastDeliveredAt, lastError: source?.lastError };
 }
 
 export function effectivePause(global: Settings, scoped: Settings) {

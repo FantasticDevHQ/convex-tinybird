@@ -119,6 +119,19 @@ export async function settingsOf(t: TestInstance): Promise<Doc<"settings"> | nul
   return t.run(async (ctx) => ctx.db.query("settings").first());
 }
 
+/** The mount's delivery-health row (last delivery, newest failure), or null before any outcome. */
+export async function deliveryHealthOf(
+  t: TestInstance,
+  datasource: string | null = null,
+): Promise<Doc<"deliveryHealth"> | null> {
+  return t.run(async (ctx) =>
+    ctx.db
+      .query("deliveryHealth")
+      .withIndex("by_datasource", (q) => q.eq("datasource", datasource))
+      .unique(),
+  );
+}
+
 /** The `ConvexError` code a rejected call raised, or undefined if it did not raise one. */
 export async function codeOf(promise: Promise<unknown>): Promise<string | undefined> {
   try {
