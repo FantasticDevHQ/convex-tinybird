@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.10](https://github.com/FantasticDevHQ/convex-tinybird/compare/v0.2.9...v0.2.10) (2026-12-12)
+
+
+### Continuous Integration
+
+* **security:** OSS-100 isolate release App credentials ([#35](https://github.com/FantasticDevHQ/convex-tinybird/issues/35)) ([53b51f8](https://github.com/FantasticDevHQ/convex-tinybird/commit/53b51f8b095ca572daef1d02fbb73ef16e416d7a))
+* **security:** OSS-77 harden contributor workflow ownership ([#32](https://github.com/FantasticDevHQ/convex-tinybird/issues/32)) ([c678004](https://github.com/FantasticDevHQ/convex-tinybird/commit/c6780049589017fbe811971d26bf77e2d8488f1e))
+* **security:** OSS-86 validate metadata from protected default code ([#34](https://github.com/FantasticDevHQ/convex-tinybird/issues/34)) ([04d0c65](https://github.com/FantasticDevHQ/convex-tinybird/commit/04d0c65918646fbdb2c88f84083e1666bacd9898))
+
 ## [0.2.9](https://github.com/FantasticDevHQ/convex-tinybird/compare/v0.2.8...v0.2.9) (2026-12-06)
 
 
