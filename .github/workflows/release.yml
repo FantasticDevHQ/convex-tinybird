@@ -33,6 +33,7 @@ concurrency:
 
 jobs:
   release-please:
+    environment: release-automation
     name: Release PR
     if: github.ref == 'refs/heads/main' && inputs.release_tag == ''
     runs-on: ubicloud-standard-2-ubuntu-2404
