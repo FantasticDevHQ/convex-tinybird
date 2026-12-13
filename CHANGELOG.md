@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.11](https://github.com/FantasticDevHQ/convex-tinybird/compare/v0.2.10...v0.2.11) (2026-12-13)
+
+
+### Continuous Integration
+
+* **security:** OSS-108 add read-only release credential verification ([#36](https://github.com/FantasticDevHQ/convex-tinybird/issues/36)) ([62c5c4d](https://github.com/FantasticDevHQ/convex-tinybird/commit/62c5c4d853069c75c93b0d1061e3d9bcc3362c19))
+
 ## [0.2.10](https://github.com/FantasticDevHQ/convex-tinybird/compare/v0.2.9...v0.2.10) (2026-12-12)
 
 
