@@ -19,7 +19,7 @@ concurrency:
 jobs:
   metadata:
     name: Validate PR metadata
-    runs-on: ubicloud-standard-2-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       # Run protected default-branch scripts even when a PR targets another base.
