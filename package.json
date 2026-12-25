@@ -74,12 +74,12 @@
     "convex": "^1.44.0"
   },
   "devDependencies": {
-    "@types/node": "^24.13.6",
+    "@types/node": "^26.6.12",
     "convex": "^1.46.0",
-    "convex-test": "^0.0.60",
-    "vite": "8.3.1",
+    "convex-test": "^0.0.76",
+    "vite": "8.4.5",
     "vitest": "^5.0.1",
-    "typescript": "^6.0.3"
+    "typescript": "^7.1.2"
   },
   "dependencies": {
     "@convex-dev/workpool": "0.4.12"
