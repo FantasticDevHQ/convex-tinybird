@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.12](https://github.com/FantasticDevHQ/convex-tinybird/compare/v0.2.11...v0.2.12) (2026-12-25)
+
+
+### Continuous Integration
+
+* **runners:** switch public OSS workflows to ubuntu-24.04 and add CI guardrails ([#38](https://github.com/FantasticDevHQ/convex-tinybird/issues/38)) ([7bbda44](https://github.com/FantasticDevHQ/convex-tinybird/commit/7bbda44ea7379fd1537540c8b784b937beba25bc))
+
 ## [0.2.11](https://github.com/FantasticDevHQ/convex-tinybird/compare/v0.2.10...v0.2.11) (2026-12-13)
 
 
