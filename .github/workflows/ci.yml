@@ -16,8 +16,8 @@ concurrency:
 jobs:
   check:
     name: Package checks
-    runs-on: ubicloud-standard-2-ubuntu-2404
-    timeout-minutes: 20
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -40,8 +40,8 @@ jobs:
 
   example-demo:
     name: Example demo (browser)
-    runs-on: ubicloud-standard-2-ubuntu-2404
-    timeout-minutes: 20
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -69,11 +69,12 @@ jobs:
             example/e2e/output/
             example/playwright-report/
           if-no-files-found: ignore
+          retention-days: 3
 
   clean-consumer:
     name: Independent consumer
-    runs-on: ubicloud-standard-2-ubuntu-2404
-    timeout-minutes: 20
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -90,8 +91,8 @@ jobs:
 
   worktree-isolation:
     name: Real worktree isolation
-    runs-on: ubicloud-standard-2-ubuntu-2404
-    timeout-minutes: 25
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -117,7 +118,7 @@ jobs:
     name: Repository quality gates
     needs: [check, example-demo, clean-consumer, worktree-isolation]
     if: ${{ always() }}
-    runs-on: ubicloud-standard-2-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Require every repository check to succeed
@@ -137,7 +138,7 @@ jobs:
     name: Real app backend isolation
     needs: [worktree-isolation]
     if: ${{ always() }}
-    runs-on: ubicloud-standard-2-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Require actual Convex example isolation to succeed
