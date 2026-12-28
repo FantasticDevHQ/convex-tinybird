@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.2.13](https://github.com/FantasticDevHQ/convex-tinybird/compare/v0.2.12...v0.2.13) (2026-12-28)
+
+
+### Maintenance
+
+* **deps:** bump lucide-react ([b21f767](https://github.com/FantasticDevHQ/convex-tinybird/commit/b21f767653aa6d1dc126728e2504102549e609b5))
+* **deps:** bump lucide-react from 1.95.0 to 1.96.0 in the production-dependencies group ([#44](https://github.com/FantasticDevHQ/convex-tinybird/issues/44)) ([b21f767](https://github.com/FantasticDevHQ/convex-tinybird/commit/b21f767653aa6d1dc126728e2504102549e609b5))
+* **deps:** bump the development-dependencies group across 1 directory with 9 updates ([#42](https://github.com/FantasticDevHQ/convex-tinybird/issues/42)) ([2beec61](https://github.com/FantasticDevHQ/convex-tinybird/commit/2beec617ed2eff77a48a36d264656d01f75a0e50))
+* **deps:** bump the production-dependencies group with 10 updates ([#41](https://github.com/FantasticDevHQ/convex-tinybird/issues/41)) ([634c9e6](https://github.com/FantasticDevHQ/convex-tinybird/commit/634c9e689bbcb416edfa52a33f4627b6050d2100))
+
+
+### Continuous Integration
+
+* **deps:** bump the github-actions group with 5 updates ([#40](https://github.com/FantasticDevHQ/convex-tinybird/issues/40)) ([5e65d17](https://github.com/FantasticDevHQ/convex-tinybird/commit/5e65d177560cadce7900ef22f44e4870ef7fa5b7))
+
 ## [0.2.12](https://github.com/FantasticDevHQ/convex-tinybird/compare/v0.2.11...v0.2.12) (2026-12-25)
 
 
