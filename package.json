@@ -79,7 +79,7 @@
     "convex-test": "^0.0.76",
     "vite": "8.4.6",
     "vitest": "^5.0.1",
-    "typescript": "^7.1.2"
+    "typescript": "^6.0.3"
   },
   "dependencies": {
     "@convex-dev/workpool": "0.4.12"

@@ -290,7 +290,9 @@ describe("delivery health across the 0.2.8 upgrade", () => {
 
   it("carries the legacy fields into the health rows and updates them from then on", async () => {
     const { t, ids } = await legacyMount();
-    vi.setSystemTime(1_000);
+    // convex-test pins transaction time and never moves it backwards, so step forward from now.
+    const deliveredAt = Date.now() + 1_000;
+    vi.setSystemTime(deliveredAt);
     await t.run(async (ctx) => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       await (markDelivered as any)._handler(ctx, { eventId: ids[0] });
@@ -298,21 +300,21 @@ describe("delivery health across the 0.2.8 upgrade", () => {
 
     for (const args of [{}, { datasource: DATASOURCE }]) {
       const health = await t.query(api.lib.health, args);
-      expect(health.lastDeliveredAt).toBe(1_000);
+      expect(health.lastDeliveredAt).toBe(deliveredAt);
       // Not lost: the newest failure is still the one recorded before the upgrade.
       expect(health.lastError).toEqual(legacyError);
     }
     // A datasource with no outcome since the upgrade keeps reporting its legacy fields.
     expect((await t.query(api.lib.health, { datasource: "other" })).lastDeliveredAt).toBe(80);
 
-    vi.setSystemTime(2_000);
+    vi.setSystemTime(deliveredAt + 1_000);
     await t.run(async (ctx) => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       await (markFailed as any)._handler(ctx, { eventId: ids[1], error });
     });
     for (const args of [{}, { datasource: DATASOURCE }]) {
       const health = await t.query(api.lib.health, args);
-      expect(health.lastDeliveredAt).toBe(1_000);
+      expect(health.lastDeliveredAt).toBe(deliveredAt);
       expect(health.lastError).toEqual(error);
     }
 
